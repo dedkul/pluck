@@ -265,6 +265,21 @@ Goal: a friend on Windows can download Pluck from GitHub and test it without any
 - **Cost:** the Mac release zip grows from about 107 MB to 176 MB, because it now holds two copies of ffmpeg (one per chip). Worth it for halving the wait on the Macs most people have now.
 - **Not verified:** on a real Intel Mac (only the Intel half through Rosetta), or inside Premiere.
 
+## Entry 20 — v0.4.1: "Connection problem" that wasn't
+*2026-12-12*
+
+- **Problem:** a friend on Windows pasted a Google Drive link and got "Connection problem. Couldn't reach the site. Check your internet." It kept happening for minutes, so he restarted his PC and tried other Premiere versions. None of that could help, because his internet was fine.
+- **What was really going on:** Pluck labelled *every* "HTTP error" as a connection problem. But an HTTP error means the site did answer, it just said no. Testing the same link: Google Drive answered "error 500". A made-up Drive file ID gets exactly the same answer, and a known public Drive video still downloaded fine. So Google was refusing this particular file to anyone not signed in: usually it isn't shared as "Anyone with the link", or it was moved or deleted.
+- **Decision:** sort errors by what actually happened:
+  - Drive refusing a file → "This Drive file isn't public", with how to fix the sharing.
+  - The site limiting downloads (error 429) → "Too many downloads for now. Wait a few minutes."
+  - The site's own server failing (errors 5xx) → "The site had a problem on its end."
+  - Only real connection failures (no internet, site unreachable, timeouts) → "Connection problem".
+- **Also:** every error now shows the site's own short message in small text underneath, so a screenshot is enough to diagnose the next one. Bundled yt-dlp updated to its latest version.
+- **Verified:** each case run through the new sorting using real error output from Drive, YouTube and an unreachable address, plus written samples for rate limits and outages. Caught one mistake on the way: "503 Service *Unavailable*" was first read as "video unavailable".
+- **Not verified:** the friend's exact file. Only he can check its sharing setting.
+- **Lesson:** an error message is a diagnosis. A wrong one costs people more time than no message: here, a restart and two Premiere reinstalls aimed at the wrong problem.
+
 ---
 
 ## Roadmap (updated after Entry 18)

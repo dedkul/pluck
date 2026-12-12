@@ -48,10 +48,20 @@ function createEngine(extensionRoot) {
     if (/Private video|This video is private/i.test(s)) return { code: "private", message: "This video is private." };
     if (/age.?restricted|confirm your age/i.test(s)) return { code: "age", message: "This video is age-restricted and needs sign-in." };
     if (/Unsupported URL/i.test(s)) return { code: "unsupported", message: "Pluck can't download from this site yet." };
-    if (/unavailable|not available|removed/i.test(s)) return { code: "unavailable", message: "This video isn't available. It may have been removed." };
-    if (/Unable to download|HTTP Error|timed out|getaddrinfo/i.test(s)) return { code: "network", message: "Couldn't reach the site. Check your internet and try again." };
+    // The site's own words, shortened, shown small under the message so a screenshot is enough to diagnose it.
     const last = s.trim().split("\n").filter(l => /ERROR/.test(l)).pop();
-    return { code: "unknown", message: last ? last.replace(/^ERROR:\s*(\[[^\]]+\]\s*)?/, "") : "Something went wrong while downloading." };
+    const detail = last ? last.replace(/^ERROR:\s*/, "").replace(/\s*\(caused by .*$/, "").slice(0, 160) : "";
+    const http = (s.match(/HTTP Error (\d{3})/) || [])[1];
+    // Google Drive answers 403/404/500 when a file isn't shared with "Anyone with the link" or was deleted.
+    if (/\[GoogleDrive/.test(s) && /^(403|404|500)$/.test(http)) return { code: "driveaccess", detail, message: "Google Drive wouldn't hand over this file. Make sure it's shared as “Anyone with the link” and hasn't been moved or deleted." };
+    if (http === "429" || /Too Many Requests/i.test(s)) return { code: "ratelimit", detail, message: "The site is limiting downloads from your connection right now. Wait a few minutes, then try again." };
+    // Before the word check below: "503 Service Unavailable" is the site being down, not the video being gone.
+    if (http && http[0] === "5") return { code: "siteerror", detail, message: "The site had a problem on its end. Try again in a minute." };
+    if (/unavailable|not available|removed/i.test(s)) return { code: "unavailable", detail, message: "This video isn't available. It may have been removed." };
+    if (http === "403" || http === "404") return { code: "unavailable", detail, message: "The site refused to share this video. It may be private or removed." };
+    // Only real connection failures count as "check your internet".
+    if (/getaddrinfo|timed out|Name or service not known|nodename nor servname|Temporary failure in name resolution|Network is unreachable|Connection (refused|reset|aborted)|Failed to establish|No route to host/i.test(s)) return { code: "network", detail, message: "Couldn't reach the site. Check your internet and try again." };
+    return { code: "unknown", detail, message: last ? detail : "Something went wrong while downloading." };
   }
 
   // Sites only send H.264 (which Premiere plays) up to 1080p. 1440p and 4K come as VP9 or AV1, which Premiere
