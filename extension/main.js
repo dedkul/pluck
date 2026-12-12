@@ -1,7 +1,7 @@
 // Pluck panel (CEP). Downloads with the bundled tools through Node, imports through Premiere's ExtendScript.
 
 const CONFIG = {
-  version: "0.4.0",
+  version: "0.4.1",
   xHandle: "feat_ashish",
   repo: "https://github.com/dedkul/pluck",
   releasesApi: "https://api.github.com/repos/dedkul/pluck/releases/latest",
@@ -549,13 +549,15 @@ function vError() {
   const e = S.error || {};
   const title = { auth: "This video needs you to sign in", private: "This video is private", age: "Age-restricted video",
     unsupported: "This site isn't supported yet", unavailable: "Video not available", network: "Connection problem",
-    tools: "Pluck's download tool is missing", privatefolder: "This folder isn't shared", novideos: "No videos found" }[e.code] || "Couldn't get this video";
+    tools: "Pluck's download tool is missing", privatefolder: "This folder isn't shared", novideos: "No videos found",
+    driveaccess: "This Drive file isn't public", ratelimit: "Too many downloads for now", siteerror: "The site had a problem" }[e.code] || "Couldn't get this video";
   main.innerHTML = `
     ${pasteRow()}
     <div class="card result bad" style="margin-top:14px">
       <div class="result-icon">!</div>
       <div class="result-title">${esc(title)}</div>
       <div class="result-text">${esc(e.message || "Something went wrong.")}</div>
+      ${e.detail && e.detail !== e.message ? `<div class="sub" style="margin-top:8px;word-break:break-word">${esc(e.detail)}</div>` : ""}
       ${S.url ? `<div class="result-actions"><button class="btn primary" id="retry">Try again</button></div>` : ""}
     </div>`;
   bindPaste();
